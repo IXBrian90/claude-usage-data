@@ -359,7 +359,6 @@ td.barcell { width: 30%; min-width: 120px; }
       const sw = el('span', 'sw'); sw.style.background = colorOf(h);
       row.append(led, sw, el('span', 'h', h), el('span', 'p', grand && perHost[h] ? `${(100 * perHost[h] / grand).toFixed(1)}%` : '0%'),
         el('span', 'd', `seen ${rec ? ago(age) : 'never'} · ${ins} check-ins`));
-      row.dataset.tip = `${h}\nLast check-in: ${rec ? new Date(rec.updated).toLocaleString('en-GB') : 'none this week'}\nA check-in happens every 15–60 min while the Mac is awake, even with no work.`;
       list.append(row);
     }
   }
@@ -386,7 +385,7 @@ td.barcell { width: 30%; min-width: 120px; }
       segs.forEach((h, j) => {
         const hgt = (x.by[h] / top) * ph;
         const r = svgEl('rect', { x: cx - bw / 2, y: y - hgt + (j ? 1 : 0), width: bw, height: Math.max(0, hgt - (j ? 1 : 0)) });
-        r.style.fill = colorOf(h); r.dataset.tip = `Week of ${fmtDay(new Date(x.w + 'T12:00'))}\n${h} · ${big(x.by[h])} pts\nWeek total · ${big(x.t)} pts`;
+        r.style.fill = colorOf(h);
         svg.append(r); y -= hgt;
       });
       const lab = svgEl('text', { x: cx, y: H - 4, 'text-anchor': 'middle' });
@@ -405,7 +404,6 @@ td.barcell { width: 30%; min-width: 120px; }
       const d = new Date(t * 1000), li = el('li');
       const sameDay = ymd(d) === ymd(now);
       li.append(el('span', 't', sameDay ? hm(d) : `${d.toLocaleDateString('en-GB', { weekday: 'short' })} ${hm(d)}`), el('span', 'w', who), el('span', 'r', repo.split('/').pop()));
-      li.dataset.tip = `${repo}\n${d.toLocaleString('en-GB')} · ${who}`;
       ul.append(li);
     }
   }
