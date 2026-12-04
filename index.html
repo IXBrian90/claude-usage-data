@@ -85,7 +85,7 @@ td.barcell { width: 42%; min-width: 140px; }
 #tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--bg); font: 12px/1.4 var(--sans); padding: 6px 9px; border-radius: 6px; max-width: 260px; z-index: 5; }
 footer { color: var(--muted); font-size: 13px; }
 footer code { font-family: var(--mono); }
-@media (max-width: 560px) { td.barcell { display: none; } th.barcell { display: none; } }
+@media (max-width: 560px) { td.barcell, th.barcell, td.w, th.w { display: none; } }
 </style>
 </head>
 <body>
@@ -111,7 +111,7 @@ footer code { font-family: var(--mono); }
     <div class="legend" id="legend"></div>
     <div class="tablebox">
       <table>
-        <thead><tr><th>Project</th><th class="barcell"></th><th class="n">Share</th><th class="n">Replies</th><th class="n">Written</th></tr></thead>
+        <thead><tr><th>Project</th><th class="barcell"></th><th class="n">Share</th><th class="n">Replies</th><th class="n w">Written</th></tr></thead>
         <tbody id="rows"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody>
       </table>
     </div>
@@ -237,7 +237,7 @@ footer code { font-family: var(--mono); }
       tr.append(nm, bc,
         el('td', 'n share', `${(100 * p.score / grand).toFixed(1)}%`),
         el('td', 'n', p.msgs.toLocaleString()),
-        el('td', 'n', `${(p.out / 1e6).toFixed(2)}M`));
+        el('td', 'n w', `${(p.out / 1e6).toFixed(2)}M`));
       tb.append(tr);
     }
 
@@ -276,7 +276,7 @@ footer code { font-family: var(--mono); }
     const tot = weeks.map(w => { const by = {}; let t = 0; for (const [h, rec] of Object.entries(data.byWeek[w])) { const s = Object.values(rec.projects || {}).reduce((a, p) => a + p.score, 0); by[h] = s; t += s; } return { w, by, t }; });
     const maxT = Math.max(...tot.map(x => x.t)) || 1;
     const step = niceStep(maxT / 4), top = Math.ceil(maxT / step) * step;
-    const W = 640, H = 220, L = 46, R = 8, T = 10, B = 28, pw = W - L - R, ph = H - T - B;
+    const W = Math.max(320, Math.min(940, box.clientWidth || 640)), H = 220, L = 46, R = 8, T = 10, B = 28, pw = W - L - R, ph = H - T - B;
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Weekly total use by laptop');
     const mk = (t, a) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
