@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Claude Usage Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one column control-room board. Header + view switch, project share bars (the point), laptops, weekly history. */
+:root {
+  color-scheme: light;
+  --bg: #f4f6f8; --panel: #fdfdfe; --ink: #0f1720; --ink-2: #4a5563; --muted: #7b8594;
+  --line: #e1e5ea; --base: #c6ccd4; --accent: #2a78d6; --accent-ink: #ffffff;
+  --good: #0ca30c; --good-ink: #006300; --warn: #b77b00; --off: #8a919b;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300; --s7: #6250d6; --s8: #e34948;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  color-scheme: dark;
+  --bg: #0e1116; --panel: #161a20; --ink: #eef1f4; --ink-2: #b9c0ca; --muted: #8a919b;
+  --line: #262c34; --base: #39414c; --accent: #3987e5; --accent-ink: #ffffff;
+  --good-ink: #2fbf2f; --warn: #e0a21c;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #008300; --s7: #9085e9; --s8: #e66767;
+} }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e1116; --panel: #161a20; --ink: #eef1f4; --ink-2: #b9c0ca; --muted: #8a919b;
+  --line: #262c34; --base: #39414c; --accent: #3987e5; --accent-ink: #ffffff;
+  --good-ink: #2fbf2f; --warn: #e0a21c;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #008300; --s7: #9085e9; --s8: #e66767;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); }
+.wrap { max-width: 980px; margin: 0 auto; padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 20px; }
+header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+h1 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; }
+.sub { margin: 2px 0 0; color: var(--ink-2); }
+.live { display: inline-flex; align-items: center; gap: 8px; font: 13px var(--mono); color: var(--ink-2); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 22%, transparent); }
+.dot.bad { background: var(--warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 22%, transparent); }
+@media (prefers-reduced-motion: no-preference) { .dot.pulse { animation: pulse 1.2s ease-out 1; } }
+@keyframes pulse { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--good) 60%, transparent); } to { box-shadow: 0 0 0 10px transparent; } }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 3px; gap: 2px; }
+.seg button { font: 500 14px var(--sans); color: var(--ink-2); background: none; border: 0; border-radius: 6px; padding: 6px 14px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; min-width: 0; }
+.panel h2 { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
+.panel .hint { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 14px; font-size: 13px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.tablebox { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th { text-align: left; font: 500 11px var(--sans); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); padding: 0 8px 8px; border-bottom: 1px solid var(--line); }
+td { padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tr:last-child td { border-bottom: 0; }
+th.n, td.n { text-align: right; white-space: nowrap; font-family: var(--mono); font-size: 13px; }
+td.name { min-width: 150px; }
+.owner { color: var(--muted); font-size: 12px; display: block; line-height: 1.2; }
+.repo { font-weight: 500; overflow-wrap: anywhere; }
+td.barcell { width: 42%; min-width: 140px; }
+.bar { display: flex; gap: 2px; height: 14px; }
+.bar i { display: block; height: 100%; min-width: 2px; }
+.bar i:first-child { border-radius: 4px 0 0 4px; }
+.bar i:last-child { border-radius: 0 4px 4px 0; }
+.bar i:only-child { border-radius: 4px; }
+.share { font-weight: 500; color: var(--ink); font-size: 14px; }
+.empty { color: var(--ink-2); padding: 24px 0; text-align: center; }
+.laptops { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.lap { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: grid; gap: 6px; min-width: 0; }
+.lap .top { display: flex; align-items: center; gap: 8px; font-weight: 500; overflow-wrap: anywhere; }
+.lap .meta { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--ink-2); }
+.pill { font: 500 12px var(--sans); padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+.pill.good { color: var(--good-ink); } .pill.warn { color: var(--warn); } .pill.off { color: var(--off); }
+.weeks svg { display: block; width: 100%; height: auto; }
+.weeks text { fill: var(--muted); font: 11px var(--mono); }
+.grid-line { stroke: var(--line); stroke-width: 1; }
+.base-line { stroke: var(--base); stroke-width: 1; }
+#tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--bg); font: 12px/1.4 var(--sans); padding: 6px 9px; border-radius: 6px; max-width: 260px; z-index: 5; }
+footer { color: var(--muted); font-size: 13px; }
+footer code { font-family: var(--mono); }
+@media (max-width: 560px) { td.barcell { display: none; } th.barcell { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Claude Usage Board</h1>
+      <p class="sub" id="range">Loading the numbers…</p>
+    </div>
+    <div style="display:grid;gap:8px;justify-items:end">
+      <div class="seg" role="group" aria-label="Time range">
+        <button type="button" id="v-today" data-view="today" aria-pressed="false">Today</button>
+        <button type="button" id="v-week" data-view="week" aria-pressed="true">This week</button>
+        <button type="button" id="v-last" data-view="last" aria-pressed="false">Last week</button>
+      </div>
+      <span class="live"><span class="dot" id="dot"></span><span id="status">Connecting…</span></span>
+    </div>
+  </header>
+
+  <section class="panel">
+    <h2>Which project used the limit</h2>
+    <p class="hint">Share of the shared Claude account's weekly limit. Each bar is split by laptop. Projects under 0.5% are grouped as "Small projects".</p>
+    <div class="legend" id="legend"></div>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th>Project</th><th class="barcell"></th><th class="n">Share</th><th class="n">Replies</th><th class="n">Written</th></tr></thead>
+        <tbody id="rows"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Laptops</h2>
+    <p class="hint">Each Mac sends its numbers by itself while it's on. An old time means that Mac was off or asleep.</p>
+    <div class="laptops" id="laptops"></div>
+  </section>
+
+  <section class="panel weeks">
+    <h2>Week by week</h2>
+    <p class="hint">Total use per week (Monday 8am to Monday 8am), split by laptop. The current week is still filling up.</p>
+    <div id="weeks"></div>
+  </section>
+
+  <footer>Rough weights, not exact limit math: output counts ×5, cache reads ×0.1. Same numbers as <code>token-by-project</code>. This page checks for new numbers every minute.</footer>
+</div>
+<div id="tip" hidden></div>
+<script>
+(() => {
+  const RESET_WEEKDAY = 1, RESET_HOUR = 8; // Monday 8am, viewer's local time (JS: Sunday = 0)
+  const SERIES = 8;
+  let data = null, view = 'week', lastOk = null, lastErr = false;
+  try { const v = localStorage.getItem('view'); if (['today','week','last'].includes(v)) view = v; } catch (e) {}
+
+  const $ = id => document.getElementById(id);
+  const pad = n => String(n).padStart(2, '0');
+  const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  const fmtDay = d => d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  const fmtTime = d => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+
+  function weekStart(now) {
+    const s = new Date(now); s.setHours(RESET_HOUR, 0, 0, 0);
+    s.setDate(s.getDate() - ((s.getDay() - RESET_WEEKDAY + 7) % 7));
+    if (s > now) s.setDate(s.getDate() - 7);
+    return s;
+  }
+  function ago(ms) {
+    const m = Math.round(ms / 60000);
+    if (m < 2) return 'just now';
+    if (m < 60) return `${m} min ago`;
+    const h = Math.floor(m / 60);
+    if (h < 48) return `${h} h ago`;
+    return `${Math.floor(h / 24)} days ago`;
+  }
+  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  function parse(raw) {
+    const byWeek = {}, hosts = new Set();
+    for (const [key, rec] of Object.entries(raw.files || {})) {
+      const i = key.lastIndexOf('__'); if (i < 0) continue;
+      const host = key.slice(0, i), week = key.slice(i + 2);
+      (byWeek[week] ||= {})[host] = rec; hosts.add(host);
+    }
+    return { byWeek, hosts: [...hosts].sort() };
+  }
+  const colorOf = (hosts, h) => `var(--s${(hosts.indexOf(h) % SERIES) + 1})`;
+
+  function counted(rec, mode, todayId) {
+    if (mode !== 'today') return rec.projects || {};
+    const t = rec.today || {};
+    return t.date === todayId ? (t.projects || {}) : null;
+  }
+
+  function render() {
+    if (!data) return;
+    const now = new Date();
+    let start = weekStart(now), end = now;
+    if (view === 'last') { end = new Date(start); start = new Date(start); start.setDate(start.getDate() - 7); }
+    const weekId = ymd(start), todayId = ymd(now);
+    const machines = data.byWeek[weekId] || {};
+    const hosts = data.hosts;
+
+    $('range').textContent = view === 'today'
+      ? `Today, ${fmtDay(now)} · since midnight`
+      : `${fmtDay(start)} ${fmtTime(start)} → ${view === 'last' ? fmtDay(end) + ' ' + fmtTime(end) : 'now'}`;
+    for (const b of document.querySelectorAll('.seg button')) b.setAttribute('aria-pressed', String(b.dataset.view === view));
+
+    // Add up projects across laptops.
+    const total = {};
+    for (const [h, rec] of Object.entries(machines)) {
+      for (const [name, p] of Object.entries(counted(rec, view, todayId) || {})) {
+        const t = total[name] ||= { score: 0, msgs: 0, out: 0, by: {} };
+        t.score += p.score; t.msgs += p.msgs; t.out += p.out; t.by[h] = (t.by[h] || 0) + p.score;
+      }
+    }
+    const grand = Object.values(total).reduce((a, p) => a + p.score, 0);
+    let list = Object.entries(total).sort((a, b) => b[1].score - a[1].score);
+    const big = [], small = { score: 0, msgs: 0, out: 0, by: {}, n: 0 };
+    for (const [name, p] of list) {
+      if (grand && p.score / grand >= 0.005) big.push([name, p]);
+      else { small.score += p.score; small.msgs += p.msgs; small.out += p.out; small.n++; for (const [h, s] of Object.entries(p.by)) small.by[h] = (small.by[h] || 0) + s; }
+    }
+    if (small.n) big.push([`Small projects (${small.n})`, small]);
+
+    const usedHosts = hosts.filter(h => machines[h]);
+    const lg = $('legend'); lg.replaceChildren();
+    for (const h of usedHosts) { const s = el('span'); const sw = el('span', 'sw'); sw.style.background = colorOf(hosts, h); s.append(sw, document.createTextNode(h)); lg.append(s); }
+    lg.hidden = usedHosts.length < 2;
+
+    const tb = $('rows'); tb.replaceChildren();
+    if (!big.length) {
+      const tr = el('tr'), td = el('td', 'empty', view === 'today' ? 'No use counted today yet.' : 'No numbers for this week yet.');
+      td.colSpan = 5; tr.append(td); tb.append(tr);
+    }
+    const max = big.length ? Math.max(...big.map(([, p]) => p.score)) : 1;
+    for (const [name, p] of big) {
+      const tr = el('tr');
+      const nm = el('td', 'name');
+      const slash = name.indexOf('/');
+      if (slash > 0 && !name.startsWith('Small projects')) { nm.append(el('span', 'owner', name.slice(0, slash)), el('span', 'repo', name.slice(slash + 1))); }
+      else nm.append(el('span', 'repo', name));
+      const bc = el('td', 'barcell'); const bar = el('div', 'bar'); bar.style.width = `${(p.score / max) * 100}%`;
+      for (const h of hosts) {
+        const s = p.by[h]; if (!s) continue;
+        const seg = el('i'); seg.style.flex = `${s} 0 0`; seg.style.background = colorOf(hosts, h);
+        seg.dataset.tip = `${name}\n${h}: ${(100 * s / grand).toFixed(1)}% of the limit`;
+        bar.append(seg);
+      }
+      bc.append(bar);
+      tr.append(nm, bc,
+        el('td', 'n share', `${(100 * p.score / grand).toFixed(1)}%`),
+        el('td', 'n', p.msgs.toLocaleString()),
+        el('td', 'n', `${(p.out / 1e6).toFixed(2)}M`));
+      tb.append(tr);
+    }
+
+    // Laptops.
+    const lp = $('laptops'); lp.replaceChildren();
+    const lapHosts = hosts.filter(h => machines[h] || (data.byWeek[ymd(weekStart(now))] || {})[h]);
+    for (const h of (lapHosts.length ? lapHosts : hosts)) {
+      const rec = machines[h] || (data.byWeek[ymd(weekStart(now))] || {})[h];
+      const card = el('div', 'lap');
+      const top = el('div', 'top'); const sw = el('span', 'sw'); sw.style.background = colorOf(hosts, h); top.append(sw, document.createTextNode(h));
+      const meta = el('div', 'meta');
+      let share = '—';
+      if (rec && machines[h]) {
+        const nums = counted(machines[h], view, todayId);
+        if (nums && grand) share = `${(100 * Object.values(nums).reduce((a, p) => a + p.score, 0) / grand).toFixed(1)}% of use`;
+        else if (!nums) share = 'nothing today yet';
+      }
+      let pill;
+      if (rec) {
+        const age = now - new Date(rec.updated);
+        pill = age < 70 * 60000 ? el('span', 'pill good', 'Up to date') : age < 24 * 3600000 ? el('span', 'pill warn', 'Behind') : el('span', 'pill off', 'Off or asleep');
+        meta.append(el('span', null, `Sent ${ago(age)}`), pill);
+      } else meta.append(el('span', null, 'No numbers this week'), el('span', 'pill off', 'Off or asleep'));
+      card.append(top, el('div', 'meta', share), meta);
+      lp.append(card);
+    }
+
+    renderWeeks(now);
+  }
+
+  function renderWeeks(now) {
+    const hosts = data.hosts;
+    const weeks = Object.keys(data.byWeek).sort().slice(-8);
+    const box = $('weeks'); box.replaceChildren();
+    if (!weeks.length) return;
+    const tot = weeks.map(w => { const by = {}; let t = 0; for (const [h, rec] of Object.entries(data.byWeek[w])) { const s = Object.values(rec.projects || {}).reduce((a, p) => a + p.score, 0); by[h] = s; t += s; } return { w, by, t }; });
+    const maxT = Math.max(...tot.map(x => x.t)) || 1;
+    const step = niceStep(maxT / 4), top = Math.ceil(maxT / step) * step;
+    const W = 640, H = 220, L = 46, R = 8, T = 10, B = 28, pw = W - L - R, ph = H - T - B;
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Weekly total use by laptop');
+    const mk = (t, a) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
+    for (let v = 0; v <= top + 1e-9; v += step) {
+      const y = T + ph - (v / top) * ph;
+      svg.append(mk('line', { x1: L, x2: W - R, y1: y, y2: y, class: v === 0 ? 'base-line' : 'grid-line' }));
+      const tx = mk('text', { x: L - 6, y: y + 4, 'text-anchor': 'end' }); tx.textContent = short(v); svg.append(tx);
+    }
+    const slot = pw / weeks.length, bw = Math.min(56, slot * 0.6);
+    const cur = ymd(weekStart(now));
+    tot.forEach((x, i) => {
+      const cx = L + slot * i + slot / 2;
+      let y = T + ph; const segs = hosts.filter(h => x.by[h] > 0);
+      segs.forEach((h, j) => {
+        const hgt = (x.by[h] / top) * ph; const gap = j < segs.length - 1 ? 0 : 0;
+        const r = mk('rect', { x: cx - bw / 2, y: y - hgt + (j ? 1 : 0), width: bw, height: Math.max(0, hgt - (j ? 2 : 0) - gap), rx: j === segs.length - 1 ? 4 : 0 });
+        r.style.fill = colorOf(hosts, h);
+        r.dataset.tip = `Week of ${fmtDay(new Date(x.w + 'T12:00'))}\n${h}: ${short(x.by[h])} points`;
+        svg.append(r); y -= hgt;
+      });
+      // Hit target over the whole column.
+      const lab = mk('text', { x: cx, y: H - 8, 'text-anchor': 'middle' });
+      lab.textContent = (x.w === cur ? 'This wk' : new Date(x.w + 'T12:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' }));
+      svg.append(lab);
+    });
+    box.append(svg);
+  }
+  function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw || 1))); for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= raw) return m * p; return 10 * p; }
+  function short(v) { return v >= 1e9 ? (v / 1e9).toFixed(1) + 'B' : v >= 1e6 ? (v / 1e6).toFixed(v >= 1e8 ? 0 : 1) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(0) + 'k' : String(Math.round(v)); }
+
+  function status() {
+    const s = $('status'), d = $('dot');
+    if (!lastOk) { s.textContent = lastErr ? 'Could not load the numbers. Trying again…' : 'Connecting…'; d.classList.toggle('bad', lastErr); return; }
+    let newest = 0;
+    for (const w of Object.values(data.byWeek)) for (const r of Object.values(w)) newest = Math.max(newest, +new Date(r.updated));
+    s.textContent = `Live · newest numbers ${ago(Date.now() - newest)}` + (lastErr ? ' · last check failed' : '');
+    d.classList.toggle('bad', lastErr);
+  }
+
+  async function load() {
+    try {
+      const r = await fetch(`data/all.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (!r.ok) throw new Error(r.status);
+      data = parse(await r.json()); lastOk = Date.now(); lastErr = false;
+      const d = $('dot'); d.classList.remove('pulse'); void d.offsetWidth; d.classList.add('pulse');
+      render();
+    } catch (e) { lastErr = true; }
+    status();
+  }
+
+  document.querySelector('.seg').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    view = b.dataset.view; try { localStorage.setItem('view', view); } catch (err) {}
+    render();
+  });
+  const tip = $('tip');
+  document.addEventListener('pointermove', e => {
+    const t = e.target.closest && e.target.closest('[data-tip]');
+    if (!t) { tip.hidden = true; return; }
+    tip.textContent = ''; t.dataset.tip.split('\n').forEach((line, i) => { const d = el('div', null, line); if (i === 0) d.style.fontWeight = '600'; tip.append(d); });
+    tip.hidden = false;
+    const x = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8);
+    tip.style.left = x + 'px'; tip.style.top = (e.clientY + 14) + 'px';
+  });
+
+  load();
+  setInterval(load, 60000);
+  setInterval(() => { status(); }, 20000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+})();
+</script>
+</body>
+</html>

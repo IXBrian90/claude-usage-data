@@ -1,0 +1,52 @@
+name: sync
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ["data/**"]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy the numbers from the private repo
+        env:
+          KEY: ${{ secrets.PRIVATE_REPO_KEY }}
+        run: |
+          mkdir -p ~/.ssh && printf '%s\n' "$KEY" > ~/.ssh/src_key && chmod 600 ~/.ssh/src_key
+          GIT_SSH_COMMAND="ssh -i ~/.ssh/src_key -o StrictHostKeyChecking=accept-new" \
+            git clone -q --depth 1 git@github.com:IXBrian90/claude-usage.git "$RUNNER_TEMP/src"
+          python3 build.py "$RUNNER_TEMP/src/data" data/all.json
+      - id: changed
+        run: |
+          if [ -n "$(git status --porcelain data)" ] || [ "${{ github.event_name }}" != "schedule" ]; then
+            echo "yes=1" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.changed.outputs.yes
+        run: |
+          git config user.name "usage-sync"
+          git config user.email "actions@users.noreply.github.com"
+          git add data
+          git commit -q -m "numbers $(date -u +%Y-%m-%dT%H:%MZ)" || true
+          git push -q
+      - if: steps.changed.outputs.yes
+        uses: actions/configure-pages@v5
+      - if: steps.changed.outputs.yes
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - if: steps.changed.outputs.yes
+        id: deploy
+        uses: actions/deploy-pages@v4
