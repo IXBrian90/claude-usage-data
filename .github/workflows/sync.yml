@@ -24,11 +24,12 @@ jobs:
       - name: Copy the numbers from the private repo
         env:
           KEY: ${{ secrets.PRIVATE_REPO_KEY }}
+          GH_TOKEN: ${{ secrets.GH_READ_TOKEN }}
         run: |
           mkdir -p ~/.ssh && printf '%s\n' "$KEY" > ~/.ssh/src_key && chmod 600 ~/.ssh/src_key
           GIT_SSH_COMMAND="ssh -i ~/.ssh/src_key -o StrictHostKeyChecking=accept-new" \
-            git clone -q --depth 1 git@github.com:IXBrian90/claude-usage.git "$RUNNER_TEMP/src"
-          python3 build.py "$RUNNER_TEMP/src/data" data/all.json
+            git clone -q --shallow-since="16 days ago" git@github.com:IXBrian90/claude-usage.git "$RUNNER_TEMP/src"
+          python3 build.py "$RUNNER_TEMP/src" data/all.json
       - id: changed
         run: |
           if [ -n "$(git status --porcelain data)" ] || [ "${{ github.event_name }}" != "schedule" ]; then
