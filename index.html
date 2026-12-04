@@ -24,7 +24,7 @@ body {
   background: var(--bg); color: var(--ink); font: 12.5px/1.45 var(--mono);
   background-image: radial-gradient(var(--grid) 1px, transparent 1px); background-size: 18px 18px;
 }
-.app { height: 100%; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 10px;
+.app { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px;
   padding-block: 10px; padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); }
 
 /* Top bar */
@@ -49,15 +49,16 @@ body {
 .clock { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
 
 /* KPI strip */
-.kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
-.kpi { border: 1px solid var(--line); background: var(--panel); padding: 8px 12px; min-width: 0; position: relative; }
+.kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.kpi { border: 1px solid var(--line); background: var(--panel); padding: 6px 10px; min-width: 0; position: relative; }
 .kpi::before { content: ""; position: absolute; left: -1px; top: -1px; width: 8px; height: 8px; border-left: 1px solid var(--accent); border-top: 1px solid var(--accent); }
-.kpi .k { font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-.kpi .v { font: 600 24px/1.2 var(--display); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.kpi .s { font-size: 11px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi .k { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.kpi .v { font: 600 20px/1.15 var(--display); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi .s { font-size: 10.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Deck */
 .deck { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 10px; min-height: 0; }
+.main { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; min-height: 0; min-width: 0; }
 .side { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 10px; min-height: 0; }
 .panel { border: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; }
 .panel::after { content: ""; position: absolute; right: -1px; bottom: -1px; width: 8px; height: 8px; border-right: 1px solid var(--accent); border-bottom: 1px solid var(--accent); pointer-events: none; }
@@ -91,14 +92,14 @@ td.barcell { width: 30%; min-width: 120px; }
 .empty { color: var(--ink-2); padding: 20px 12px; text-align: center; white-space: normal; }
 
 /* Machines */
-.mach { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 12px; align-items: center; }
-.donut { width: 132px; height: 132px; display: block; }
+.mach { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: center; }
+.donut { width: 96px; height: 96px; display: block; }
 .donut text { font-family: var(--mono); }
-.mrow { display: grid; grid-template-columns: 8px 9px minmax(0, 1fr) auto; gap: 7px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--grid); }
+.mrow { display: grid; grid-template-columns: 8px 9px minmax(0, 1fr) auto; gap: 1px 7px; align-items: center; padding: 2px 0; border-bottom: 1px solid var(--grid); }
 .mrow:last-child { border-bottom: 0; }
 .mrow .h { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
 .mrow .p { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
-.mrow .d { grid-column: 3 / 5; color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: -3px; }
+.mrow .d { grid-column: 3 / 5; color: var(--muted); font-size: 10.5px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Weekly chart */
 .weeks svg { display: block; width: 100%; height: auto; }
@@ -123,7 +124,7 @@ td.barcell { width: 30%; min-width: 120px; }
   html, body { height: auto; }
   .app { height: auto; grid-template-rows: none; }
   .deck { grid-template-columns: 1fr; }
-  .side { grid-template-rows: none; }
+  .side, .main { grid-template-rows: none; }
   .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pb { overflow: visible; }
   .tablebox { overflow-x: auto; }
@@ -150,16 +151,17 @@ td.barcell { width: 30%; min-width: 120px; }
     <div class="sys"><span><span class="led" id="led"></span> <span id="status">connecting</span></span><span class="clock" id="clock">--:--:--</span></div>
   </header>
 
-  <section class="kpis" aria-label="Summary">
-    <div class="kpi"><div class="k">Use points</div><div class="v" id="k-pts">—</div><div class="s" id="k-pts-s">weighted tokens</div></div>
-    <div class="kpi"><div class="k">Active projects</div><div class="v" id="k-proj">—</div><div class="s" id="k-proj-s">used Claude</div></div>
-    <div class="kpi"><div class="k">Claude replies</div><div class="v" id="k-rep">—</div><div class="s">answers in Claude Code</div></div>
-    <div class="kpi"><div class="k">Tokens written</div><div class="v" id="k-out">—</div><div class="s">output tokens</div></div>
-    <div class="kpi"><div class="k">Code commits</div><div class="v" id="k-com">—</div><div class="s" id="k-com-s">all branches</div></div>
-    <div class="kpi"><div class="k">Macs online</div><div class="v" id="k-mac">—</div><div class="s">checked in &lt; 70 min ago</div></div>
-  </section>
 
   <main class="deck">
+    <div class="main">
+    <section class="kpis" aria-label="Summary">
+      <div class="kpi"><div class="k">Use points</div><div class="v" id="k-pts">—</div><div class="s" id="k-pts-s">weighted tokens</div></div>
+      <div class="kpi"><div class="k">Active projects</div><div class="v" id="k-proj">—</div><div class="s" id="k-proj-s">used Claude</div></div>
+      <div class="kpi"><div class="k">Claude replies</div><div class="v" id="k-rep">—</div><div class="s">in Claude Code</div></div>
+      <div class="kpi"><div class="k">Tokens written</div><div class="v" id="k-out">—</div><div class="s">output tokens</div></div>
+      <div class="kpi"><div class="k">Code commits</div><div class="v" id="k-com">—</div><div class="s" id="k-com-s">all branches</div></div>
+      <div class="kpi"><div class="k">Macs online</div><div class="v" id="k-mac">—</div><div class="s">seen &lt; 70 min ago</div></div>
+    </section>
     <section class="panel">
       <div class="ph"><h2>Projects</h2><span class="meta" id="proj-meta"></span></div>
       <div class="legend" id="legend"></div>
@@ -171,6 +173,7 @@ td.barcell { width: 30%; min-width: 120px; }
       </div>
       <div class="note">Share = rough weight (output ×5, cache reads ×0.1), same as <span class="hot">token-by-project</span>. Under 0.5% grouped as "small projects". Commits = all branches on GitHub.</div>
     </section>
+    </div>
 
     <div class="side">
       <section class="panel">
@@ -276,11 +279,11 @@ td.barcell { width: 30%; min-width: 120px; }
     $('k-pts').textContent = grand ? big(grand) : '0';
     const nAct = Object.values(total).filter(p => grand && p.score / grand >= 0.005).length;
     $('k-proj').textContent = String(Object.keys(total).length);
-    $('k-proj-s').textContent = `${nAct} over 0.5% share`;
+    $('k-proj-s').textContent = `${nAct} over 0.5%`;
     $('k-rep').textContent = sumMsgs.toLocaleString('en-US');
     $('k-out').textContent = big(sumOut);
     $('k-com').textContent = String(allCommits.length);
-    $('k-com-s').textContent = `by ${people.size} ${people.size === 1 ? 'person' : 'people'} · ${new Set(allCommits.map(c => c[2])).size} repos`;
+    $('k-com-s').textContent = `${people.size} ${people.size === 1 ? 'person' : 'people'} · ${new Set(allCommits.map(c => c[2])).size} repos`;
     const online = data.hosts.filter(h => curWeek[h] && now - new Date(curWeek[h].updated) < FRESH).length;
     $('k-mac').textContent = `${online}/${data.hosts.length}`;
 
@@ -371,7 +374,7 @@ td.barcell { width: 30%; min-width: 120px; }
     const maxT = Math.max(...tot.map(x => x.t)) || 1;
     const nice = raw => { const p = Math.pow(10, Math.floor(Math.log10(raw || 1))); for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= raw) return m * p; return 10 * p; };
     const step = nice(maxT / 3), top = Math.ceil(maxT / step) * step;
-    const W = Math.max(260, box.clientWidth - 24 || 370), H = 118, L = 40, Rr = 4, T = 6, B = 18, pw = W - L - Rr, ph = H - T - B;
+    const W = Math.max(260, box.clientWidth - 24 || 370), H = 84, L = 40, Rr = 4, T = 6, B = 18, pw = W - L - Rr, ph = H - T - B;
     const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Weekly use by Mac' });
     for (let v = 0; v <= top + 1e-9; v += step) {
       const y = T + ph - (v / top) * ph;
