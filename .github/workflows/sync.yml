@@ -48,6 +48,19 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
+      # GitHub Pages often fails for a moment ("try again later").
+      # Try up to 3 times, waiting a bit between tries.
       - if: steps.changed.outputs.yes
         id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.changed.outputs.yes && steps.deploy.outcome == 'failure'
+        run: sleep 30
+      - if: steps.changed.outputs.yes && steps.deploy.outcome == 'failure'
+        id: deploy2
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.changed.outputs.yes && steps.deploy2.outcome == 'failure'
+        run: sleep 90
+      - if: steps.changed.outputs.yes && steps.deploy2.outcome == 'failure'
         uses: actions/deploy-pages@v4
