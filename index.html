@@ -273,7 +273,7 @@ td.barcell { width: 30%; min-width: 120px; }
     let best = null;
     for (const rec of Object.values(data.files)) {
       const l = rec.limits;
-      if (l && Array.isArray(l.bars) && (!best || l.checked > best.checked)) best = l;
+      if (l && Array.isArray(l.bars) && (!best || new Date(l.checked) > new Date(best.checked))) best = l;
     }
     const box = $('limits');
     box.replaceChildren();
