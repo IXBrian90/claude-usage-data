@@ -42,6 +42,10 @@ body {
 .range { color: var(--ink-2); }
 .spacer { flex: 1; }
 .sys { display: flex; align-items: center; gap: 14px; color: var(--ink-2); }
+.refresh { font: 15px/1 var(--mono); color: var(--ink-2); background: none; border: 0; padding: 2px 4px; cursor: pointer; }
+.refresh:hover { color: var(--accent); }
+.refresh:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+.refresh:disabled { color: var(--muted); cursor: wait; }
 .led { width: 8px; height: 8px; border-radius: 50%; background: var(--good); box-shadow: 0 0 6px var(--good); display: inline-block; flex: none; }
 .led.warn { background: var(--warn); box-shadow: 0 0 6px var(--warn); }
 .led.off { background: var(--off); box-shadow: none; }
@@ -149,7 +153,7 @@ td.barcell { width: 30%; min-width: 120px; }
     </div>
     <span class="range" id="range">loading…</span>
     <span class="spacer"></span>
-    <div class="sys"><span><span class="led" id="led"></span> <span id="status">connecting</span></span><span class="clock" id="clock">--:--:--</span></div>
+    <div class="sys"><button type="button" class="refresh" id="refresh" title="Hard refresh (same as Shift+Cmd+R)" aria-label="Hard refresh">↻</button><span><span class="led" id="led"></span> <span id="status">connecting</span></span><span class="clock" id="clock">--:--:--</span></div>
   </header>
 
 
@@ -451,6 +455,15 @@ td.barcell { width: 30%; min-width: 120px; }
 
   const tick = () => { const d = new Date(); $('clock').textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
   tick(); setInterval(tick, 1000);
+  // Hard refresh: re-download page files past the browser cache, then reload with a cache-busting URL.
+  $('refresh').addEventListener('click', async () => {
+    const b = $('refresh'); b.disabled = true;
+    const files = [location.pathname, 'favicon.png', 'data/all.json'];
+    await Promise.all(files.map(f => fetch(f, { cache: 'reload' }).catch(() => {})));
+    const u = new URL(location.href); u.searchParams.set('r', Date.now());
+    location.replace(u.toString());
+  });
+  if (new URLSearchParams(location.search).has('r')) { const u = new URL(location.href); u.searchParams.delete('r'); history.replaceState(null, '', u.toString()); }
   load(); setInterval(load, 60000); setInterval(status, 20000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 })();
