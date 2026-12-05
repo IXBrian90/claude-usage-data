@@ -97,6 +97,21 @@ td.barcell { width: 30%; min-width: 120px; }
 .hot { color: var(--accent); }
 .empty { color: var(--ink-2); padding: 20px 12px; text-align: center; white-space: normal; }
 
+/* Plan limits */
+.limits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.limits[hidden] { display: none; }
+.lim { border: 1px solid var(--line); background: var(--panel); padding: 7px 12px 9px; min-width: 0; }
+.lim .top { display: flex; align-items: baseline; gap: 6px; margin-bottom: 6px; white-space: nowrap; }
+.lim .n { font: 600 12.5px var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+.lim .r { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+.lim .p { margin-left: auto; font: 600 16px var(--display); color: var(--ink); font-variant-numeric: tabular-nums; }
+.lim .track { height: 8px; background: var(--grid); border-radius: 4px; overflow: hidden; }
+.lim .fill { height: 100%; border-radius: 4px; background: var(--good); }
+.lim .fill.warn { background: var(--warn); }
+.lim .fill.crit { background: #e5484d; }
+
+.main.has-limits { grid-template-rows: auto auto minmax(0, 1fr); }
+
 /* Machines */
 .mach { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: center; }
 .donut { width: 96px; height: 96px; display: block; }
@@ -130,13 +145,14 @@ td.barcell { width: 30%; min-width: 120px; }
   html, body { height: auto; }
   .app { height: auto; grid-template-rows: none; }
   .deck { grid-template-columns: 1fr; }
-  .side, .main { grid-template-rows: none; }
+  .side, .main, .main.has-limits { grid-template-rows: none; }
   .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pb { overflow: visible; }
   .tablebox { overflow-x: auto; }
 }
 @media (max-width: 560px) {
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .limits { grid-template-columns: 1fr; }
   td.barcell, th.barcell, .c-w { display: none; }
   .mach { grid-template-columns: 1fr; justify-items: center; }
   .mach > div { width: 100%; }
@@ -159,7 +175,7 @@ td.barcell { width: 30%; min-width: 120px; }
 
 
   <main class="deck">
-    <div class="main">
+    <div class="main" id="main">
     <section class="kpis" aria-label="Summary">
       <div class="kpi"><div class="k">Use points</div><div class="v" id="k-pts">—</div><div class="s" id="k-pts-s">weighted tokens</div></div>
       <div class="kpi"><div class="k">Active projects</div><div class="v" id="k-proj">—</div><div class="s" id="k-proj-s">used Claude</div></div>
@@ -168,6 +184,7 @@ td.barcell { width: 30%; min-width: 120px; }
       <div class="kpi"><div class="k">Code commits</div><div class="v" id="k-com">—</div><div class="s" id="k-com-s">all branches</div></div>
       <div class="kpi"><div class="k">Macs online</div><div class="v" id="k-mac">—</div><div class="s">seen &lt; 70 min ago</div></div>
     </section>
+    <section class="limits" id="limits" aria-label="Plan usage limits" hidden></section>
     <section class="panel">
       <div class="ph"><h2>Projects</h2><span class="meta" id="proj-meta"></span></div>
       <div class="legend" id="legend"></div>
@@ -237,7 +254,7 @@ td.barcell { width: 30%; min-width: 120px; }
       const host = key.slice(0, i), week = key.slice(i + 2);
       (byWeek[week] ||= {})[host] = rec; hosts.add(host);
     }
-    return { byWeek, hosts: [...hosts].sort(), checkins: r.checkins || {}, commits: r.commits || {}, noaccess: new Set(r.noaccess || []) };
+    return { files: r.files || {}, byWeek, hosts: [...hosts].sort(), checkins: r.checkins || {}, commits: r.commits || {}, noaccess: new Set(r.noaccess || []) };
   }
   const colorOf = h => `var(--s${(data.hosts.indexOf(h) % 8) + 1})`;
   function period(now) {
@@ -252,8 +269,38 @@ td.barcell { width: 30%; min-width: 120px; }
     return t.date === todayId ? (t.projects || {}) : null;
   }
 
+  function renderLimits(now) {
+    let best = null;
+    for (const rec of Object.values(data.files)) {
+      const l = rec.limits;
+      if (l && Array.isArray(l.bars) && (!best || l.checked > best.checked)) best = l;
+    }
+    const box = $('limits');
+    box.replaceChildren();
+    box.hidden = !best;
+    if (!best) { $('main').classList.remove('has-limits'); return; }
+    $('main').classList.add('has-limits');
+    for (const b of best.bars) {
+      const pct = Math.max(0, Math.min(100, +b.percent || 0));
+      const card = el('div', 'lim'), top = el('div', 'top');
+      top.append(el('span', 'n', b.label));
+      const left = b.resets_at ? new Date(b.resets_at) - now : NaN;
+      if (left > 0) {
+        const d = Math.floor(left / 864e5), h = Math.floor(left % 864e5 / 36e5), m = Math.floor(left % 36e5 / 6e4);
+        top.append(el('span', 'r', `· resets in ${d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`}`));
+      }
+      top.append(el('span', 'p', `${Math.round(pct)}%`));
+      const track = el('div', 'track'), fill = el('div', 'fill' + (pct >= 90 ? ' crit' : pct >= 75 ? ' warn' : ''));
+      fill.style.width = pct + '%';
+      track.append(fill);
+      card.append(top, track);
+      box.append(card);
+    }
+  }
+
   function render() {
     if (!data) return;
+    renderLimits(new Date());
     const now = new Date(), { start, end, weekId } = period(now), todayId = ymd(now);
     const s0 = start / 1000, s1 = end / 1000;
     const machines = data.byWeek[weekId] || {};
