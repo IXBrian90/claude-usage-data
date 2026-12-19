@@ -34,7 +34,7 @@ body {
   background-attachment: fixed;
 }
 button { font: inherit; color: inherit; }
-.app { height: 100%; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 12px; padding: 0 18px 14px;
+.app { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; padding: 0 18px 14px;
   padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px)); }
 
 /* Header */
@@ -89,13 +89,15 @@ button:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
 .empty { color: var(--muted); padding: 18px; text-align: center; }
 
 /* Row 1: summary + limits */
-.row1, .row2 { display: grid; grid-template-columns: minmax(0, 2.6fr) minmax(250px, .9fr); gap: 12px; min-height: 0; }
+.row2 { display: grid; grid-template-columns: minmax(0, 2.6fr) minmax(250px, .9fr); gap: 12px; min-height: 0; }
+.row1 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; min-width: 0; }
 .row1 .card { padding: 8px 16px; }
-.l1 { display: flex; align-items: baseline; gap: 10px; white-space: nowrap; font-size: 12px; min-width: 0; }
-.bigs { font: 500 22px/1.1 var(--font); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
-.minis { margin-left: auto; display: flex; gap: 16px; color: var(--muted); overflow: hidden; }
-.minis b { color: var(--text); font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
-.l2 { display: flex; align-items: center; gap: 14px; margin-top: 6px; min-width: 0; }
+.l1 { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; font-size: 11.5px; min-width: 0; margin-top: 5px; overflow: hidden; color: var(--muted); }
+.bigs { font: 600 12px/1.2 var(--font); color: var(--text); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.minis { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); overflow: hidden; white-space: nowrap; }
+.minis > div { display: flex; flex-direction: column; min-width: 0; }
+.minis span { font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; }
+.minis b { color: var(--text); font-weight: 600; font-size: 20px; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .split { flex: 1; display: flex; gap: 3px; height: 5px; min-width: 80px; }
 .split i { border-radius: 3px; min-width: 3px; }
 .leg { display: flex; gap: 4px 12px; color: var(--muted); font-size: 11.5px; flex-wrap: wrap; justify-content: flex-end; }
@@ -108,7 +110,7 @@ button:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
 .lp b { color: var(--amber); font-weight: 600; } .lp b.ok { color: var(--green); }
 
 /* Row 2 left: projects card fills, trio under it */
-.leftcol { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 12px; min-height: 0; min-width: 0; }
+.leftcol { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 12px; min-height: 0; min-width: 0; }
 .tcard { display: flex; flex-direction: column; padding: 12px 0 0; }
 .tcard > .ch { padding: 0 16px 8px; align-items: center; }
 .tcard > .ch .pills { margin-left: auto; }
@@ -174,10 +176,10 @@ td.name { white-space: normal; min-width: 170px; }
 .mach { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 10px; align-items: center; margin-top: 6px; }
 .donut { width: 62px; height: 62px; display: block; }
 .donut text { font-family: var(--font); }
-.mrow { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; gap: 0 8px; align-items: center; padding: 2px 0; font-size: 12px; }
+.mrow { display: grid; grid-template-columns: 8px 8px minmax(0, 1fr) auto; gap: 0 8px; align-items: center; padding: 2px 0; font-size: 12px; }
 .mrow .h { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mrow b { font-weight: 600; font-variant-numeric: tabular-nums; }
-.mrow .d { grid-column: 2 / 4; color: var(--dim); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mrow .d { grid-column: 3 / 5; color: var(--dim); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lcard { display: flex; flex-direction: column; }
 .log { list-style: none; margin: 6px 0 0; padding: 0; overflow: auto; min-height: 0; }
 .log li { display: grid; grid-template-columns: 58px minmax(0, .9fr) minmax(0, 1.1fr); gap: 8px; padding: 3px 0; border-bottom: 1px solid rgba(232,238,244,.045); font-size: 12px; white-space: nowrap; }
@@ -218,16 +220,15 @@ body.drawer-open .app { filter: blur(2px) brightness(.8); }
   border: 1px solid rgba(255,255,255,.16); background: rgba(28,34,46,.92); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
 #tip b { color: var(--accent); font-weight: 600; }
 
-@media (max-width: 1500px) { .mi-x, #k-cmp { display: none; } }
 /* Smaller screens: stack and scroll like a normal page. */
 @media (max-width: 1100px) {
   html, body { height: auto; } body { overflow: auto; }
   .app { height: auto; grid-template-rows: none; }
-  .row1, .row2 { grid-template-columns: 1fr; }
+  .row2 { grid-template-columns: 1fr; }
   .leftcol, .side { grid-template-rows: none; }
   .v-table { max-height: 70vh; }
   .trio { grid-template-columns: 1fr; }
-  .l1, .l2 { flex-wrap: wrap; } .minis { margin-left: 0; flex-wrap: wrap; } .leg { justify-content: flex-start; }
+  .l1 { flex-wrap: wrap; }
   .hd { grid-template-columns: 1fr auto; } .hd .mid { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
   .log { max-height: 50vh; }
 }
@@ -252,17 +253,15 @@ body.drawer-open .app { filter: blur(2px) brightness(.8); }
       <button type="button" class="ib" id="refresh" aria-label="Hard refresh"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" /></svg></button></div>
   </header>
 
-  <div class="row1">
-    <section class="card" aria-label="Summary">
-      <div class="l1"><span class="lab">Use points</span><span class="bigs" id="k-pts">—</span><span class="mut" id="k-pts-s"></span><span id="k-cmp"></span>
-        <span class="minis"><span><b id="k-rep">—</b> replies</span><span class="mi-x"><b id="k-out">—</b> written</span><span><b id="k-com">—</b> <span id="k-com-s">commits</span></span><span class="mi-x"><b id="k-proj">—</b> projects</span><span><b id="k-mac">—</b> Macs online</span></span></div>
-      <div class="l2"><div class="split" id="split"></div><div class="leg" id="legend"></div></div>
-    </section>
-    <section class="card" aria-label="Plan usage limits" id="limits"><div class="sub">No limit numbers yet.</div></section>
-  </div>
-
   <main class="row2">
     <div class="leftcol">
+      <div class="row1">
+        <section class="card" aria-label="Plan usage limits" id="limits"><div class="sub">No limit numbers yet.</div></section>
+        <section class="card" aria-label="Summary">
+          <div class="minis"><div><b id="k-rep">—</b><span>replies</span></div><div class="mi-x"><b id="k-out">—</b><span>written</span></div><div><b id="k-com">—</b><span id="k-com-s">commits</span></div><div class="mi-x"><b id="k-proj">—</b><span>projects</span></div><div><b id="k-mac">—</b><span>Macs online</span></div></div>
+          <div class="l1"><span class="lab">Use points</span><span class="bigs" id="k-pts">—</span><span class="mut" id="k-pts-s"></span><span id="k-cmp"></span></div>
+        </section>
+      </div>
       <section class="card tcard" data-v="table" id="pcard">
         <div class="ch"><span class="ttl">Projects</span><span class="sub" id="proj-meta"></span>
           <div class="pills sm" role="group" aria-label="Projects view" id="pview"><button type="button" data-v="table" aria-pressed="true">Table</button><button type="button" data-v="flow" aria-pressed="false">Flow</button><button type="button" data-v="sky" aria-pressed="false" id="pv-sky" hidden>3D</button></div></div>
@@ -427,13 +426,6 @@ body.drawer-open .app { filter: blur(2px) brightness(.8); }
     $('k-proj').textContent = String(Object.keys(total).length);
     const online = data.hosts.filter(h => curWeek[h] && now - new Date(curWeek[h].updated) < FRESH).length;
     $('k-mac').textContent = `${online}/${data.hosts.length}`;
-    const split = $('split'), lg = $('legend'); split.replaceChildren(); lg.replaceChildren();
-    for (const h of data.hosts) {
-      if (!perHost[h]) continue;
-      const i = el('i'); i.style.flex = `${perHost[h]} 0 0`; i.style.background = colorOf(h); i.dataset.tip = `${h}\n${(100 * perHost[h] / grand).toFixed(1)}% · ${big(perHost[h])} pts`; split.append(i);
-      const s = el('span'), sw = el('i', 'sq'); sw.style.background = colorOf(h);
-      s.append(sw, document.createTextNode(h.replace('MacBook', 'MB') + ' '), el('b', null, `${(100 * perHost[h] / grand).toFixed(1)}%`)); lg.append(s);
-    }
 
     renderLimits(now);
     renderTable(now, total, grand, prev, s0, s1);
@@ -706,7 +698,8 @@ body.drawer-open .app { filter: blur(2px) brightness(.8); }
       const row = el('div', 'mrow');
       if (!inScope(h)) row.style.opacity = '.4';
       const led = el('span', 'led ' + st); led.title = st ? (st === 'warn' ? 'behind' : 'off or asleep') : 'online';
-      row.append(led, el('span', 'h', h), el('b', null, grand && perHost[h] ? `${(100 * perHost[h] / grand).toFixed(1)}%` : '0%'),
+      const sw = el('i', 'sq'); sw.style.background = colorOf(h);
+      row.append(led, sw, el('span', 'h', h), el('b', null, grand && perHost[h] ? `${(100 * perHost[h] / grand).toFixed(1)}%` : '0%'),
         el('span', 'd', `seen ${rec ? ago(age) : 'never'} · ${ins} check-ins`));
       row.querySelector('.h').style.color = 'var(--text)';
       list.append(row);
