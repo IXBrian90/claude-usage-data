@@ -85,8 +85,9 @@ if token:
             seen = {}
             for ref in repo["refs"]["nodes"]:
                 for c in ((ref.get("target") or {}).get("history") or {}).get("nodes", []):
-                    if " usage 20" in (c.get("messageHeadline") or ""):
-                        continue  # the usage robot's own uploads are not work
+                    head = c.get("messageHeadline") or ""
+                    if " usage 20" in head or head.startswith("numbers 20"):
+                        continue  # the usage robots' own uploads (Macs, and this repo's sync) are not work
                     a = c.get("author") or {}
                     who = (a.get("user") or {}).get("login") or a.get("name") or "?"
                     t = int(datetime.datetime.fromisoformat(c["committedDate"].replace("Z", "+00:00")).timestamp())
