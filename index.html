@@ -259,7 +259,7 @@ body.drawer-open .app { filter: blur(2px) brightness(.8); }
       <div class="row1">
         <section class="card" aria-label="Plan usage limits" id="limits"><div class="sub">No limit numbers yet.</div></section>
         <section class="card" aria-label="Summary">
-          <div class="minis"><div><b id="k-rep">—</b><span>replies</span></div><div class="mi-x"><b id="k-out">—</b><span>written</span></div><div><b id="k-com">—</b><span id="k-com-s">commits</span></div><div class="mi-x"><b id="k-proj">—</b><span>projects</span></div><div><b id="k-mac">—</b><span>Macs online</span></div></div>
+          <div class="minis"><div><span>Claude replies</span><b id="k-rep">—</b></div><div class="mi-x"><span>Tokens written</span><b id="k-out">—</b></div><div><span id="k-com-s">Commits</span><b id="k-com">—</b></div><div class="mi-x"><span>Projects used</span><b id="k-proj">—</b></div><div><span>Macs online</span><b id="k-mac">—</b></div></div>
           <div class="l1"><span class="lab">Use points</span><span class="bigs" id="k-pts">—</span><span class="mut" id="k-pts-s"></span><span id="k-cmp"></span></div>
         </section>
       </div>
@@ -423,7 +423,7 @@ body.drawer-open .app { filter: blur(2px) brightness(.8); }
     $('k-rep').textContent = num(sum(total, p => p.msgs));
     $('k-out').textContent = big(sum(total, p => p.out));
     $('k-com').textContent = String(allCommits.length);
-    $('k-com-s').textContent = `commits · ${people.size} ${people.size === 1 ? 'person' : 'people'}`;
+    $('k-com-s').textContent = `Commits · ${people.size} ${people.size === 1 ? 'person' : 'people'}`;
     $('k-proj').textContent = String(Object.keys(total).length);
     const online = data.hosts.filter(h => curWeek[h] && now - new Date(curWeek[h].updated) < FRESH).length;
     $('k-mac').textContent = `${online}/${data.hosts.length}`;
