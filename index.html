@@ -13,6 +13,8 @@
   color-scheme: dark;
   --text: #eef5fb; --muted: #a3adbb; --dim: #808b9a; --accent: #b7ead4;
   --line: rgba(232,238,244,.08); --line2: rgba(232,238,244,.14);
+  --line-rgb: 232, 238, 244; --overlay-rgb: 255, 255, 255; --glass-rgb: 48, 52, 56;
+  --chart-heat-1-rgb: 90, 170, 255; --chart-heat-2-rgb: 120, 190, 255; --chart-heat-3-rgb: 150, 210, 255; --chart-heat-4-rgb: 180, 230, 255;
   --s1: #c8826a; --s2: #5d9ea7; --s3: #5181ee; --s4: #e8edf2; --s5: #8f7cf4; --s6: #d9b45c; --s7: #d45c8a; --s8: #6cc08b;
   --red: #e5675e; --amber: #e3b45c; --green: #7fd3a6;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
@@ -111,7 +113,20 @@ button:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
 .tcard > .ch { padding: 0 16px 8px; align-items: center; }
 .tcard > .ch .pills { margin-left: auto; }
 .view { display: none; min-height: 0; flex: 1; }
-.tcard[data-v="table"] .v-table, .tcard[data-v="flow"] .v-flow { display: block; }
+.tcard[data-v="table"] .v-table, .tcard[data-v="flow"] .v-flow, .tcard[data-v="sky"] .v-sky { display: block; }
+/* 3D view: token-monitor's skyline (vendor/activitySkyline3d.js) with its HUD */
+.v-sky { position: relative; min-height: 260px; user-select: none; overflow: hidden; }
+.sky-host { position: absolute; inset: 0; cursor: grab; }
+.sky-host.is-dragging { cursor: grabbing; } .sky-host.is-panning { cursor: move; }
+.sky-host canvas { display: block; width: 100%; height: 100%; }
+.sky-host canvas:focus-visible { outline: 1px solid var(--accent); outline-offset: -2px; }
+.sky-top { position: absolute; left: 16px; top: 2px; right: 16px; z-index: 2; display: flex; gap: 14px; flex-wrap: wrap; align-items: center; pointer-events: none; font-size: 11.5px; color: var(--muted); }
+.sky-top .it { display: inline-flex; align-items: center; gap: 5px; }
+.sky-hint { position: absolute; left: 16px; bottom: 10px; z-index: 2; font-size: 11px; color: var(--muted); opacity: .75; pointer-events: none; transition: opacity 260ms ease; }
+.sky-hint.is-dismissed { opacity: 0; }
+.sky-hud { position: absolute; right: 16px; bottom: 8px; z-index: 3; display: flex; align-items: center; gap: 6px; opacity: .8; transition: opacity 160ms ease; }
+.sky-hud:hover { opacity: 1; }
+.sky-hud .ib { width: 26px; height: 26px; border-radius: 999px; font-size: 13px; }
 .v-table { overflow: auto; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 th { position: sticky; top: 0; z-index: 1; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 500; text-align: left;
@@ -191,7 +206,7 @@ body.drawer-open .app { filter: blur(2px) brightness(.8); }
 .dh { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 6px; }
 .db { padding: 6px 16px 16px; overflow: auto; display: flex; flex-direction: column; gap: 12px; }
 .dc { border: 1px solid var(--line); background: rgba(255,255,255,.03); border-radius: 13px; padding: 12px 14px; }
-.strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 6px; text-align: center; margin-top: 10px; }
+.strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 6px; text-align: center; margin-top: 10px; }
 .strip b { display: block; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .strip span { color: var(--muted); font-size: 11.5px; }
 .trow { display: grid; grid-template-columns: minmax(0, 1fr) 110px 46px; gap: 10px; align-items: center; font-size: 12.5px; padding: 3px 0; }
@@ -250,7 +265,7 @@ body.drawer-open .app { filter: blur(2px) brightness(.8); }
     <div class="leftcol">
       <section class="card tcard" data-v="table" id="pcard">
         <div class="ch"><span class="ttl">Projects</span><span class="sub" id="proj-meta"></span>
-          <div class="pills sm" role="group" aria-label="Projects view" id="pview"><button type="button" data-v="table" aria-pressed="true">Table</button><button type="button" data-v="flow" aria-pressed="false">Flow</button></div></div>
+          <div class="pills sm" role="group" aria-label="Projects view" id="pview"><button type="button" data-v="table" aria-pressed="true">Table</button><button type="button" data-v="flow" aria-pressed="false">Flow</button><button type="button" data-v="sky" aria-pressed="false" id="pv-sky" hidden>3D</button></div></div>
         <div class="view v-table">
           <table>
             <thead><tr><th>Project</th><th class="c-bar">Share by Mac</th><th class="n">Share</th><th class="n c-d" data-tip="Change in share since last week&#10;in percentage points">vs last wk</th><th class="n">Replies</th><th class="n c-w">Written</th><th class="n">Commits</th><th class="n">Last commit</th></tr></thead>
@@ -258,6 +273,11 @@ body.drawer-open .app { filter: blur(2px) brightness(.8); }
           </table>
           <div class="note">Share = rough weight (output ×5, cache reads ×0.1), same as token-by-project. Under 0.5% grouped as "small projects". Commits = all branches on GitHub.</div>
         </div>
+        <div class="view v-sky" id="sky"><div class="sky-host" id="sky-host"></div>
+          <div class="sky-top" id="sky-top"></div>
+          <div class="sky-hint" id="sky-hint">Drag to orbit · Scroll or right/middle-drag to pan · Double-click to reset</div>
+          <div class="sky-hud"><div class="pills sm" role="group" aria-label="3D colours" id="sky-mode"><button type="button" data-m="heat" aria-pressed="true">Heat</button><button type="button" data-m="tool" aria-pressed="false">Top project</button></div>
+            <button type="button" class="ib" id="sky-reset" aria-label="Reset camera">↺</button></div></div>
         <div class="view v-flow" id="flow"><svg id="wires"></svg><div class="fcols">
           <div class="fcol" id="f1"></div><div class="fcol" id="f2"></div><div class="fcol" id="f3"></div></div></div>
       </section>
@@ -286,12 +306,15 @@ body.drawer-open .app { filter: blur(2px) brightness(.8); }
 <aside class="drawer" id="drawer" aria-label="More details">
   <div class="dh"><span class="ttl" style="font-size:15px">More details</span><button type="button" class="ib" id="d-close" aria-label="Close">✕</button></div>
   <div class="db">
-    <div class="dc"><div class="ch"><span class="ttl">Last 6 weeks</span><span class="sub">all Macs</span></div><div class="strip" id="d-strip"></div></div>
+    <div class="dc"><div class="ch"><span class="ttl">All time</span><span class="sub" id="d-strip-sub"></span></div><div class="strip" id="d-strip"></div></div>
+    <div class="dc"><div class="ch"><span class="ttl">Token mix</span><span class="sub" id="d-tok-sub"></span></div><div id="d-tok"></div></div>
+    <div class="dc"><div class="ch"><span class="ttl">Models</span><span class="sub">share of points</span></div><div id="d-models" style="margin-top:6px"></div></div>
     <div class="dc"><div class="ch"><span class="ttl">Top projects</span><span class="sub">points per week · 6 weeks</span></div><div id="d-trend" style="margin-top:8px"></div></div>
   </div>
 </aside>
 <div id="tip" hidden></div>
 
+<script src="vendor/activitySkyline3d.js"></script>
 <script>
 (() => {
   const RESET_WEEKDAY = 1, RESET_HOUR = 8; // Monday 8am local (JS Sunday = 0)
@@ -299,7 +322,7 @@ body.drawer-open .app { filter: blur(2px) brightness(.8); }
   let data = null, view = 'week', pview = 'table', scope = '', lastErr = false;
   try {
     const v = localStorage.getItem('view'); if (['today', 'week', 'last'].includes(v)) view = v;
-    const p = localStorage.getItem('pview'); if (['table', 'flow'].includes(p)) pview = p;
+    const p = localStorage.getItem('pview'); if (['table', 'flow', 'sky'].includes(p)) pview = p;
     scope = localStorage.getItem('scope') || '';
   } catch (e) {}
 
@@ -339,7 +362,7 @@ body.drawer-open .app { filter: blur(2px) brightness(.8); }
       const host = key.slice(0, i), week = key.slice(i + 2);
       (byWeek[week] ||= {})[host] = rec; hosts.add(host);
     }
-    return { files: r.files || {}, byWeek, hosts: [...hosts].sort(), checkins: r.checkins || {}, commits: r.commits || {}, noaccess: new Set(r.noaccess || []) };
+    return { files: r.files || {}, days: r.days || {}, byWeek, hosts: [...hosts].sort(), checkins: r.checkins || {}, commits: r.commits || {}, noaccess: new Set(r.noaccess || []) };
   }
   const colorOf = h => `var(--s${(data.hosts.indexOf(h) % 8) + 1})`;
   const inScope = h => !scope || h === scope;
@@ -421,7 +444,8 @@ body.drawer-open .app { filter: blur(2px) brightness(.8); }
     renderMachines(now, machines, curWeek, perHost, grand, s0, s1);
     renderLog(allCommits, now);
     renderDock(now, todayId);
-    renderDrawer(now);
+    renderDrawer(now, machines, todayId);
+    renderSky();
   }
 
   function renderLimits(now) {
@@ -729,33 +753,162 @@ body.drawer-open .app { filter: blur(2px) brightness(.8); }
     }
   }
 
-  function renderDrawer(now) {
-    const tot = weekTotals(), strip = $('d-strip'); strip.replaceChildren();
-    const all = tot.reduce((a, x) => a + x.t, 0), peak = tot.reduce((a, x) => x.t > a.t ? x : a, { t: 0, w: '' });
-    const days = new Set(), cd = {};
-    for (const list of Object.values(data.commits)) for (const [t] of list) { const k = ymd(new Date(t * 1000)); days.add(k); cd[k] = (cd[k] || 0) + 1; }
-    let streak = 0; const d = new Date(now); if (!days.has(ymd(d))) d.setDate(d.getDate() - 1);
-    while (days.has(ymd(d))) { streak++; d.setDate(d.getDate() - 1); }
-    const busiest = Object.entries(cd).sort((a, b) => b[1] - a[1])[0];
-    const cells = [
-      [big(all), 'Points, 6 weeks'], [big(all / Math.max(1, tot.length)), 'Avg per week'],
-      [peak.w ? new Date(peak.w + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '—', 'Busiest week'],
-      [String(days.size), 'Days with commits (15d)'], [String(streak), 'Commit streak (days)'],
-      [busiest ? String(busiest[1]) : '—', busiest ? `Most commits · ${new Date(busiest[0] + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}` : 'Most commits in a day'],
-    ];
-    for (const [v, k] of cells) { const c = el('div'); c.append(el('b', null, v), el('span', null, k)); strip.append(c); }
-
-    const box = $('d-trend'); box.replaceChildren();
-    const byP = {};
-    tot.forEach((x, i) => { for (const [h, rec] of Object.entries(data.byWeek[x.w])) { if (!inScope(h)) continue; for (const [n, p] of Object.entries(rec.projects || {})) (byP[n] ||= Array(tot.length).fill(0))[i] += p.score; } });
-    const top = Object.entries(byP).sort((a, b) => sum(b[1], v => v) - sum(a[1], v => v)).slice(0, 10);
-    for (const [n, arr] of top) {
-      const r = el('div', 'trow'), mx = Math.max(...arr) || 1, s = svgEl('svg', { viewBox: '0 0 110 22', preserveAspectRatio: 'none' });
-      const bw = 110 / arr.length;
-      arr.forEach((v, i) => { const h = 20 * v / mx; const rc = svgEl('rect', { x: i * bw + 1, y: 21 - h, width: bw - 3, height: Math.max(h, .5), rx: 1.5, fill: i === arr.length - 1 ? '#b7ead4' : 'rgba(183,234,212,.45)' }); s.append(rc); });
-      r.append(el('span', null, short(n)), s, el('b', null, big(sum(arr, v => v))));
-      r.title = n; box.append(r);
+  // Day history (needs the new collector on each Mac): points etc. per local day, summed over Macs in scope.
+  function dayTotals() {
+    const out = {};
+    for (const [h, days] of Object.entries(data.days || {})) {
+      if (!inScope(h)) continue;
+      for (const [k, d] of Object.entries(days)) {
+        const o = out[k] ||= { score: 0, msgs: 0, sess: 0, mins: 0, tok: { in: 0, out: 0, cr: 0, cw: 0 }, models: {}, proj: {} };
+        o.score += d.score || 0; o.msgs += d.msgs || 0; o.sess += d.sess || 0; o.mins += d.mins || 0;
+        for (const t in o.tok) o.tok[t] += (d.tok && d.tok[t]) || 0;
+        for (const [m, v] of Object.entries(d.models || {})) o.models[m] = (o.models[m] || 0) + v;
+        for (const [n, v] of Object.entries(d.proj || {})) o.proj[n] = (o.proj[n] || 0) + v;
+      }
     }
+    return out;
+  }
+  const modelName = m => {
+    const x = /^claude-([a-z]+)-(\d+)(?:-(\d+))?/.exec(m || '');
+    return x ? `${x[1][0].toUpperCase()}${x[1].slice(1)} ${x[2]}${x[3] ? '.' + x[3] : ''}` : m;
+  };
+  const dur = mins => { const h = Math.floor(mins / 60); return h ? `${h}h ${mins % 60}m` : `${mins}m`; };
+  const MODEL_COL = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--s6)'];
+
+  function renderDrawer(now, machines, todayId) {
+    const days = dayTotals(), keys = Object.keys(days).sort();
+    const strip = $('d-strip'); strip.replaceChildren();
+    const nMacs = Object.keys(data.days || {}).length;
+    $('d-strip-sub').textContent = keys.length ? `since ${new Date(keys[0] + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} · ${nMacs}/${data.hosts.length} Macs send day numbers` : 'waiting for the Macs to send day numbers';
+    if (keys.length) {
+      const all = sum(days, d => d.score), active = keys.filter(k => days[k].score > 0);
+      let streak = 0; const d = new Date(now); if (!(days[ymd(d)] && days[ymd(d)].score > 0)) d.setDate(d.getDate() - 1);
+      while (days[ymd(d)] && days[ymd(d)].score > 0) { streak++; d.setDate(d.getDate() - 1); }
+      const peak = keys.reduce((a, k) => days[k].score > (days[a] ? days[a].score : -1) ? k : a, '');
+      const models = {}; for (const x of Object.values(days)) for (const [m, v] of Object.entries(x.models)) models[m] = (models[m] || 0) + v;
+      const topM = Object.entries(models).filter(([m]) => m.startsWith('claude')).sort((a, b) => b[1] - a[1])[0];
+      const tok = { in: 0, out: 0, cr: 0, cw: 0 }; for (const x of Object.values(days)) for (const t in tok) tok[t] += x.tok[t];
+      const cells = [
+        [big(all), 'Total points'], [big(tok.in + tok.out + tok.cr + tok.cw), 'Total tokens'], [String(active.length), 'Active days'], [String(streak), 'Current streak'],
+        [dur(sum(days, x => x.mins)), 'Active time'], [big(peak ? days[peak].score : 0), peak ? `Peak day · ${new Date(peak + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : 'Peak day'],
+        [topM ? modelName(topM[0]) : '—', 'Top model'], [num(sum(days, x => x.msgs)), 'Replies'],
+      ];
+      for (const [v, k] of cells) { const c = el('div'); c.append(el('b', null, v), el('span', null, k)); strip.append(c); }
+    }
+
+    // Token mix + models for the selected range (from the weekly / today records).
+    const tok = { in: 0, out: 0, cr: 0, cw: 0 }, models = {}; let have = 0, n = 0;
+    for (const [h, rec] of Object.entries(machines)) {
+      if (!inScope(h)) continue;
+      const r = view === 'today' ? (rec.today && rec.today.date === todayId ? rec.today : null) : rec;
+      n++; if (!r || !r.tok) continue; have++;
+      for (const t in tok) tok[t] += r.tok[t] || 0;
+      for (const [m, v] of Object.entries(r.models || {})) models[m] = (models[m] || 0) + v;
+    }
+    $('d-tok-sub').textContent = `${view === 'today' ? 'today' : view === 'last' ? 'last week' : 'this week'} · ${have}/${n} Macs`;
+    const tb = $('d-tok'); tb.replaceChildren();
+    const ttot = tok.in + tok.out + tok.cr + tok.cw;
+    if (!ttot) tb.append(el('div', 'sub', 'No numbers yet. They appear once the Macs run the new collector.'));
+    else {
+      const parts = [['Input', tok.in, 'var(--s3)'], ['Cache read', tok.cr, 'var(--s2)'], ['Cache write', tok.cw, 'var(--s5)'], ['Output', tok.out, 'var(--s1)']];
+      const bar = el('div', 'split'); bar.style.margin = '10px 0 8px'; bar.style.height = '6px';
+      const lg = el('div', 'leg'); lg.style.justifyContent = 'flex-start';
+      for (const [k, v, c] of parts) {
+        const i = el('i'); i.style.flex = `${v} 0 0`; i.style.background = c; i.dataset.tip = `${k}\n${num(v)} tokens · ${(100 * v / ttot).toFixed(1)}%`; bar.append(i);
+        const sp = el('span'), sq = el('i', 'sq'); sq.style.background = c; sp.append(sq, document.createTextNode(k + ' '), el('b', null, big(v))); lg.append(sp);
+      }
+      const hit = el('span'); hit.style.marginLeft = 'auto'; hit.append(document.createTextNode('⚡ Cache hit '), el('b', null, `${Math.round(100 * tok.cr / Math.max(1, tok.cr + tok.in + tok.cw))}%`)); lg.append(hit);
+      tb.append(bar, lg);
+    }
+    const mb = $('d-models'); mb.replaceChildren();
+    const ml = Object.entries(models).filter(([m, v]) => v > 0 && m.startsWith('claude')).sort((a, b) => b[1] - a[1]);
+    const mt = sum(Object.fromEntries(ml), v => v);
+    if (!ml.length) mb.append(el('div', 'sub', 'No numbers yet.'));
+    ml.forEach(([m, v], i) => {
+      const r = el('div', 'prow'), trk = el('div', 'trk'), f = el('i');
+      f.style.width = (100 * v / mt) + '%'; f.style.background = MODEL_COL[i % MODEL_COL.length]; trk.append(f);
+      r.append(el('span', null, modelName(m)), trk, el('b', null, `${Math.round(100 * v / mt)}%`)); r.title = m; mb.append(r);
+    });
+
+    // Top projects over the last 6 weeks.
+    const tot = weekTotals(), box = $('d-trend'); box.replaceChildren();
+    const byP = {};
+    tot.forEach((x, i) => { for (const [h, rec] of Object.entries(data.byWeek[x.w])) { if (!inScope(h)) continue; for (const [nm, p] of Object.entries(rec.projects || {})) (byP[nm] ||= Array(tot.length).fill(0))[i] += p.score; } });
+    const top = Object.entries(byP).sort((a, b) => sum(b[1], v => v) - sum(a[1], v => v)).slice(0, 10);
+    for (const [nm, arr] of top) {
+      const r = el('div', 'trow'), mx = Math.max(...arr) || 1, sv = svgEl('svg', { viewBox: '0 0 110 22', preserveAspectRatio: 'none' });
+      const bw = 110 / arr.length;
+      arr.forEach((v, i) => { const h = 20 * v / mx; sv.append(svgEl('rect', { x: i * bw + 1, y: 21 - h, width: bw - 3, height: Math.max(h, .5), rx: 1.5, fill: i === arr.length - 1 ? '#b7ead4' : 'rgba(183,234,212,.45)' })); });
+      r.append(el('span', null, short(nm)), sv, el('b', null, big(sum(arr, v => v))));
+      r.title = nm; box.append(r);
+    }
+  }
+
+  // 3D: token-monitor's skyline, a rolling year of days (Sunday-started weeks, like its contribHeatmap).
+  let sky = null, skyMode = 'heat', skyShown = false;
+  try { if (localStorage.getItem('skyMode') === 'tool') skyMode = 'tool'; } catch (e) {}
+  const PROJ_COL = ['#c8826a', '#5d9ea7', '#5181ee', '#e8edf2', '#8f7cf4', '#d9b45c', '#d45c8a', '#6cc08b'];
+  function renderSky(entry) {
+    if (!data) return;
+    const days = dayTotals(), keys = Object.keys(days);
+    $('pv-sky').hidden = !keys.length;
+    if (!keys.length) { if (pview === 'sky') setPview('table'); return; }
+    if (pview !== 'sky' || !window.TokenMonitorActivitySkyline3D) return;
+    if (!sky) {
+      sky = TokenMonitorActivitySkyline3D.createSkylineController($('sky-host'), {
+        onHover(hit) {
+          if (!hit || !hit.cell) { tipAt(null); return; }
+          const d = days4tip[hit.cell.date];
+          const lines = [fmtDay(new Date(hit.cell.date + 'T12:00'))];
+          if (d && d.score) {
+            lines.push(`${big(d.score)} points · ${num(d.msgs)} replies`, `Active ${dur(d.mins)} · ${d.sess} chats`);
+            const tp = Object.entries(d.proj).sort((a, b) => b[1] - a[1])[0]; if (tp) lines.push(`Top project: ${short(tp[0])}`);
+          } else lines.push('No Claude use');
+          tipAt(hit.anchorRect, lines);
+        },
+        onInteract() { $('sky-hint').classList.add('is-dismissed'); },
+      });
+      if (sky && window.ResizeObserver) new ResizeObserver(() => sky && sky.resize()).observe($('sky-host'));
+    }
+    if (!sky) return;
+    days4tip = days;
+    // Rolling year window: 1st of the month 11 months ago → today.
+    const end = ymd(new Date()), e = new Date(end + 'T00:00:00Z');
+    const start = new Date(Date.UTC(e.getUTCFullYear(), e.getUTCMonth() - 11, 1)).toISOString().slice(0, 10);
+    const addD = (k, n) => { const t = new Date(k + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+    const dow = k => new Date(k + 'T00:00:00Z').getUTCDay();
+    const first = addD(start, -dow(start)), firstMs = Date.parse(first + 'T00:00:00Z');
+    const max = Math.max(0, ...Object.values(days).map(d => d.score));
+    const projTot = {}; for (const d of Object.values(days)) for (const [n, v] of Object.entries(d.proj)) projTot[n] = (projTot[n] || 0) + v;
+    const topProjects = Object.entries(projTot).sort((a, b) => b[1] - a[1]).slice(0, PROJ_COL.length).map(([n]) => n);
+    const cells = [], monthLabels = [];
+    for (let k = first; k <= end; k = addD(k, 1)) {
+      const col = Math.floor(Math.round((Date.parse(k + 'T00:00:00Z') - firstMs) / DAY) / 7), row = dow(k);
+      if (k.slice(8) === '01') monthLabels.push({ col, label: k.slice(0, 7) });
+      const d = days[k], v = d ? d.score : 0, r = max > 0 ? v / max : 0;
+      const intensity = r >= .75 ? 4 : r >= .5 ? 3 : r >= .25 ? 2 : r > 0 ? 1 : 0;
+      let topClient = null;
+      if (d && v > 0) { const tp = Object.entries(d.proj).sort((a, b) => b[1] - a[1])[0]; if (tp) { const i = topProjects.indexOf(tp[0]); topClient = { id: tp[0], label: short(tp[0]), color: i >= 0 ? PROJ_COL[i] : '#7a8696' }; } }
+      cells.push({ date: k, col, row, intensity, tokens: v, cost: 0, topClient });
+    }
+    const weeks = cells.length ? cells[cells.length - 1].col + 1 : 0;
+    const first2 = entry || !skyShown; skyShown = true;
+    sky.setData({ cells, monthLabels, weeks, metric: 'tokens', colorMode: skyMode, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, animateEntry: !!first2,
+      monthLabel: m => new Date(m.label + '-15T12:00').toLocaleDateString('en-GB', { month: 'short' }) });
+    const peakK = Object.keys(days).reduce((a, k) => days[k].score > (days[a] ? days[a].score : -1) ? k : a, '');
+    const top = $('sky-top'); top.replaceChildren();
+    top.append(el('span', null, peakK ? `Peak day: ${big(days[peakK].score)} · ${new Date(peakK + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : ''));
+    if (skyMode === 'tool') topProjects.forEach((n, i) => { const it = el('span', 'it'), sq = el('i', 'sq'); sq.style.background = PROJ_COL[i]; it.append(sq, document.createTextNode(short(n))); top.append(it); });
+    for (const b of $('sky-mode').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.m === skyMode));
+  }
+  let days4tip = {};
+  function tipAt(rect, lines) {
+    const tip = $('tip');
+    if (!rect) { tip.hidden = true; return; }
+    tip.replaceChildren(); lines.forEach((l, i) => tip.append(i ? el('div', null, l) : el('b', null, l)));
+    tip.hidden = false;
+    tip.style.left = Math.min(rect.left + 14, innerWidth - tip.offsetWidth - 8) + 'px';
+    tip.style.top = Math.max(8, rect.top - tip.offsetHeight - 6) + 'px';
   }
 
   function status() {
@@ -790,8 +943,11 @@ body.drawer-open .app { filter: blur(2px) brightness(.8); }
     for (const b of $('pview').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === v));
     try { localStorage.setItem('pview', v); } catch (err) {}
     if (v === 'flow') requestAnimationFrame(drawWires);
+    if (v === 'sky') renderSky(true);
   };
   $('pview').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setPview(b.dataset.v); });
+  $('sky-mode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; skyMode = b.dataset.m; try { localStorage.setItem('skyMode', skyMode); } catch (err) {} renderSky(); });
+  $('sky-reset').addEventListener('click', () => sky && sky.resetCamera());
   setPview(pview);
   const menu = $('scope-menu'), sbtn = $('scope-btn');
   const closeMenu = () => { menu.hidden = true; $('scope').classList.remove('open'); sbtn.setAttribute('aria-expanded', 'false'); };
@@ -818,7 +974,7 @@ body.drawer-open .app { filter: blur(2px) brightness(.8); }
   const tip = $('tip');
   document.addEventListener('pointermove', e => {
     const t = e.target.closest && e.target.closest('[data-tip]');
-    if (!t) { tip.hidden = true; return; }
+    if (!t) { if (!e.target.closest || !e.target.closest('#sky-host')) tip.hidden = true; return; }
     tip.replaceChildren();
     t.dataset.tip.split('\n').forEach((line, i) => tip.append(i === 0 ? el('b', null, line) : el('div', null, line)));
     tip.hidden = false;
@@ -832,7 +988,7 @@ body.drawer-open .app { filter: blur(2px) brightness(.8); }
   // Hard refresh: re-download page files past the browser cache, then reload with a cache-busting URL.
   $('refresh').addEventListener('click', async () => {
     const b = $('refresh'); b.disabled = true;
-    const files = [location.pathname, 'favicon.png', 'data/all.json'];
+    const files = [location.pathname, 'favicon.png', 'data/all.json', 'vendor/activitySkyline3d.js'];
     await Promise.all(files.map(f => fetch(f, { cache: 'reload' }).catch(() => {})));
     const u = new URL(location.href); u.searchParams.set('r', Date.now());
     location.replace(u.toString());

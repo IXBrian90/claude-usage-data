@@ -3,6 +3,7 @@
   python3 build.py <private repo checkout> data/all.json
 
 - files:    every Mac's weekly usage numbers (from data/ in the private repo)
+- days:     every Mac's day-by-day numbers (data/<host>__days.json), for the 3D view
 - checkins: when each Mac uploaded, last 15 days (from the private repo's git log)
 - commits:  code commits per project repo, last 15 days, all branches, from GitHub
             (needs GH_TOKEN). Only time and author are kept: no messages, no code.
@@ -15,14 +16,18 @@ now = datetime.datetime.now(datetime.timezone.utc)
 since = now - datetime.timedelta(days=DAYS)
 
 # 1. Usage numbers.
-files = {}
+files, days = {}, {}
 for f in sorted(glob.glob(os.path.join(src, "data", "*__*.json"))):
     try:
         rec = json.load(open(f))
     except (OSError, ValueError):
         continue
-    if isinstance(rec, dict) and "updated" in rec and "projects" in rec:
-        files[os.path.basename(f)[:-5]] = rec
+    key = os.path.basename(f)[:-5]
+    if key.endswith("__days"):
+        if isinstance(rec, dict) and isinstance(rec.get("days"), dict):
+            days[key[:-6]] = rec["days"]
+    elif isinstance(rec, dict) and "updated" in rec and "projects" in rec:
+        files[key] = rec
 
 # 2. Mac check-ins: commits named "<host> usage ...".
 checkins = {}
@@ -34,6 +39,7 @@ for line in log.splitlines():
     if sep and t.isdigit():
         checkins.setdefault(host, []).append(int(t))
 hosts = {k.split("__")[0] for k in files}
+days = {h: v for h, v in days.items() if h in hosts}
 checkins = {h: sorted(v) for h, v in checkins.items() if h in hosts}
 
 # 3. Project commits from GitHub, all branches, deduplicated.
@@ -89,7 +95,7 @@ if token:
 
 os.makedirs(os.path.dirname(out), exist_ok=True)
 with open(out, "w") as fh:
-    json.dump({"files": files, "checkins": checkins, "commits": commits, "noaccess": noaccess},
+    json.dump({"files": files, "days": days, "checkins": checkins, "commits": commits, "noaccess": noaccess},
               fh, sort_keys=True, separators=(",", ":"))
-print(f"{len(files)} files, {sum(map(len, checkins.values()))} check-ins, "
+print(f"{len(files)} files, {len(days)} day histories, {sum(map(len, checkins.values()))} check-ins, "
       f"{sum(map(len, commits.values()))} commits in {len(commits)} repos, no access: {noaccess}")
