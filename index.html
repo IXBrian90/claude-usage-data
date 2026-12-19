@@ -40,7 +40,6 @@ button { font: inherit; color: inherit; }
 /* Header */
 .hd { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding-top: 10px; }
 .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.sig { font: 700 20px var(--font); }
 .scope { position: relative; }
 .scope > button { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; padding: 4px 8px; border-radius: 7px; border: 0; background: none; cursor: pointer; }
 .scope > button:hover, .scope.open > button { background: rgba(255,255,255,.09); }
@@ -243,8 +242,8 @@ body.drawer-open .app { filter: blur(2px) brightness(.8); }
 <body>
 <div class="app">
   <header class="hd">
-    <div class="brand"><span class="sig" aria-hidden="true">Σ</span>
-      <div class="scope" id="scope"><button type="button" id="scope-btn" aria-haspopup="true" aria-expanded="false">🖥&nbsp;<span id="scope-label">All Macs</span> ▾</button><div class="menu" id="scope-menu" role="menu" hidden></div></div>
+    <div class="brand">
+      <div class="scope" id="scope"><button type="button" id="scope-btn" aria-haspopup="true" aria-expanded="false"><span id="scope-label">All Macs</span> ▾</button><div class="menu" id="scope-menu" role="menu" hidden></div></div>
     </div>
     <div class="mid"><div class="pills" role="group" aria-label="Time range" id="period">
       <button type="button" data-view="today" aria-pressed="false">TODAY</button><button type="button" data-view="week" aria-pressed="true">THIS WEEK</button><button type="button" data-view="last" aria-pressed="false">LAST WEEK</button>
