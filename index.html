@@ -184,8 +184,8 @@ td.name { white-space: normal; min-width: 170px; }
 .mrow b { font-weight: 600; font-variant-numeric: tabular-nums; }
 .mrow .d { grid-column: 3 / 5; color: var(--dim); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lcard { display: flex; flex-direction: column; }
-.log { list-style: none; margin: 6px 0 0; padding: 0; overflow: auto; min-height: 0; }
-.log li { display: grid; grid-template-columns: 58px minmax(0, .9fr) minmax(0, 1.1fr); gap: 8px; padding: 3px 0; border-bottom: 1px solid rgba(232,238,244,.045); font-size: 12px; white-space: nowrap; }
+.log { list-style: none; margin: 6px 0 0; padding: 0; overflow: auto; min-height: 0; display: grid; grid-template-columns: max-content max-content minmax(0, 1fr); align-content: start; column-gap: 12px; }
+.log li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; padding: 3px 0; border-bottom: 1px solid rgba(232,238,244,.045); font-size: 12px; white-space: nowrap; }
 .log li span { overflow: hidden; text-overflow: ellipsis; }
 .log .t { color: var(--dim); font-variant-numeric: tabular-nums; } .log .w { color: var(--accent); }
 
@@ -410,7 +410,7 @@ body.drawer-open .app { filter: blur(2px) brightness(.8); }
     const prev = view === 'today' ? null : totals(data.byWeek[prevId], rec => rec.projects);
 
     const allCommits = [];
-    for (const [repo, list] of Object.entries(data.commits)) for (const [t, who] of list) if (t >= s0 && t < s1) allCommits.push([t, who, repo]);
+    for (const [repo, list] of Object.entries(data.commits)) for (const [t, who] of list) if (t >= s0 && t < s1) allCommits.push([t, person(who), repo]);
     allCommits.sort((a, b) => b[0] - a[0]);
     const people = new Set(allCommits.map(c => c[1]));
 
@@ -444,6 +444,10 @@ body.drawer-open .app { filter: blur(2px) brightness(.8); }
     renderSky();
   }
 
+  // GitHub login -> the person's name. Commits made by Claude in the cloud have no person on them.
+  const PEOPLE = { IXBrian90: 'Brian', Win980910: 'Edwin', NickyChin: 'Nicky', claude: 'Claude (cloud)' };
+  const person = login => PEOPLE[login] || login;
+
   function renderLimits(now) {
     let best = null;
     for (const rec of Object.values(data.files)) {
@@ -452,9 +456,11 @@ body.drawer-open .app { filter: blur(2px) brightness(.8); }
     }
     const box = $('limits'); box.replaceChildren();
     if (!best || !best.bars.length) { box.append(el('div', 'sub', 'No limit numbers yet.')); return; }
-    let main = null;
+    let main = null, lastReset = null;
     for (const b of best.bars) {
-      const pct = Math.max(0, Math.min(100, +b.percent || 0)), reset = b.resets_at ? new Date(b.resets_at) : null;
+      const reset = b.resets_at ? new Date(b.resets_at) : null, expired = reset && reset <= now;
+      if (expired && (!lastReset || reset > lastReset)) lastReset = reset;
+      const pct = expired ? 0 : Math.max(0, Math.min(100, +b.percent || 0));
       const row = el('div', 'lr'), trk = el('div', 'trk'), fill = el('i');
       fill.style.width = pct + '%'; fill.style.background = pct >= 90 ? 'var(--red)' : pct >= 75 ? 'var(--s1)' : 'var(--s2)';
       trk.append(fill);
@@ -479,6 +485,9 @@ body.drawer-open .app { filter: blur(2px) brightness(.8); }
       } else pace.append(el('b', 'ok', 'fine'));
       pace.dataset.tip = `If we keep using Claude at this week's speed,\nthis is when the ${main.b.label} limit runs out.`;
       lp.append(pace);
+    } else if (lastReset) {
+      const rs = el('span', null, `reset ${lastReset.toLocaleDateString('en-GB', { weekday: 'short' })} ${hm(lastReset)} · waiting for a Mac to check`);
+      rs.dataset.tip = `The limit reset after the last check (${ago(now - new Date(best.checked))}).\nNew numbers come with the next Mac upload.`; lp.append(rs);
     } else lp.append(el('span', null, `checked ${ago(now - new Date(best.checked))}`));
     box.append(lp);
   }
