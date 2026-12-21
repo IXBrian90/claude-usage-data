@@ -41,7 +41,12 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add data
           git commit -q -m "numbers $(date -u +%Y-%m-%dT%H:%MZ)" || true
-          git push -q
+          for i in 1 2 3; do
+            git pull -q --rebase origin main && git push -q && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep 5
+          done
+          exit 1
       - if: steps.changed.outputs.yes
         uses: actions/configure-pages@v5
       - if: steps.changed.outputs.yes
