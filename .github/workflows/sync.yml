@@ -42,7 +42,7 @@ jobs:
           git add data
           git commit -q -m "numbers $(date -u +%Y-%m-%dT%H:%MZ)" || true
           for i in 1 2 3; do
-            git pull -q --rebase origin main && git push -q && exit 0
+            git pull -q --rebase -X theirs origin main && git push -q && exit 0
             git rebase --abort 2>/dev/null || true
             sleep 5
           done
